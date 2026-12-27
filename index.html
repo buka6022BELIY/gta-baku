@@ -19,7 +19,7 @@ canvas{display:block}
 </style></head><body>
 <div id="g"><div id="h"></div><div id="st"><div id="kn"></div></div>
 <button class="b" id="j">Прыжок</button><button class="b" id="r">Бег</button><button id="m">Меню</button>
-<button class="b" id="e" style="right:4%;bottom:34%">Сесть / выйти</button><div id="cr" style="display:none"><button class="b" id="gas" style="right:4%;bottom:6%">Газ</button><button class="b" id="brk" style="right:19%;bottom:4%">Тормоз</button><button class="b" id="hb" style="right:19%;bottom:30%">Ручник</button><button class="b" id="hn" style="right:34%;bottom:4%">Сигнал</button></div><div id="top" style="position:absolute;right:13%;top:3%;display:flex;gap:6px"><button id="bv">Вид</button><button id="bl">Фары</button><button id="bq">Радио</button><button id="bm">Задание</button><button id="fx">🔧</button></div>
+<button class="b" id="e" style="right:4%;bottom:34%">Сесть / выйти</button><button class="b" id="ht" style="right:19%;bottom:30%;display:none">Удар</button><div id="cr" style="display:none"><button class="b" id="gas" style="right:4%;bottom:6%">Газ</button><button class="b" id="brk" style="right:19%;bottom:4%">Тормоз</button><button class="b" id="hb" style="right:19%;bottom:30%">Ручник</button><button class="b" id="hn" style="right:34%;bottom:4%">Сигнал</button></div><div id="top" style="position:absolute;right:13%;top:3%;display:flex;gap:6px"><button id="bv">Вид</button><button id="bl">Фары</button><button id="bq">Радио</button><button id="bm">Задание</button><button id="fx">🔧</button></div>
 <div id="p"><div><b>Пауза</b><br>WASD или стрелки: идти. Shift: бежать. Пробел: прыжок.<br>Мышь с зажатой кнопкой: камера. C: дальность камеры.<br>Геймпад: левый стик, правый стик, A, X, B, Start.<br>Машина: E (Y) сесть/выйти, W/S (RT/LT) газ и тормоз, пробел (A) ручник, H (X) сигнал, L (крестовина вверх) фары, Q (крестовина вправо) радио, R ремонт, M (крестовина вниз) следующее задание.<br><button id="go">Продолжить</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -256,7 +256,19 @@ const x=p.x-car.position.x,z=p.z-car.position.z,d=Math.hypot(x,z);if(d<3.5&&d>0)
 for(const o of[...town,...traffic,...peds,...folk])o.c.visible=o.c.position.distanceTo(P)<150;
 for(const{b,w,i}of birds){const a=s*.25+i*.9,r=18+i*3;b.position.set(Math.cos(a)*r+(i%3-1)*40,12+i%5*2+Math.sin(s+i),25+Math.sin(a)*r);b.rotation.y=-a;w.forEach((p,k)=>p.rotation.z=(k?1:-1)*Math.sin(s*7+i)*.5)}
 boats.forEach((b,i)=>{b.position.x=((b.position.x+dt*(2+i)+180)%360)-180;b.position.y=Math.sin(s*1.5+i)*.2});
-if((chirp-=dt)<0){chirp=3+Math.random()*6;const sea=P.z>-20;tone(sea?1300:330,.15,sea?'sine':'square',.025);tone(sea?1000:415,.3,sea?'sine':'square',.02)}}
+fight(dt);if((chirp-=dt)<0){chirp=3+Math.random()*6;const sea=P.z>-20;tone(sea?1300:330,.15,sea?'sine':'square',.025);tone(sea?1000:415,.3,sea?'sine':'square',.02)}}
+// удар
+let punch=0,swing=0,rb=false;
+function strike(){if(paused||mode!=='foot'||punch>0)return;punch=.45;swing=1}
+$('ht').onclick=strike;addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)strike()});
+function fight(dt){const g=pad(),b=!!(g&&g.buttons[5]&&g.buttons[5].pressed);if(b&&!rb)strike();rb=b;
+$('ht').style.display=mode==='foot'&&matchMedia('(pointer:coarse)').matches?'':'none';
+const all=[...peds,...folk];
+if(punch>0){punch-=dt;if(mode==='foot'){arms[1].rotation.x=-1.6;body.rotation.x=.12}
+if(swing&&punch<.3){swing=0;const fx=Math.sin(hero.rotation.y),fz=Math.cos(hero.rotation.y),o=all.find(o=>{const x=o.c.position.x-P.x,z=o.c.position.z-P.z;return !(o.down>0)&&Math.hypot(x,z)<1.8&&x*fx+z*fz>0});
+if(o){o.down=4;o.at=o.c.position.clone();buzz(g);tone(120,.14,'square',.2)}}}
+for(const o of all){const p=o.c.position;if(o.down>0){o.down-=dt;p.set(o.at.x,.2,o.at.z);o.c.rotation.x=-1.52;o.l.forEach(l=>l.rotation.x=0);if(o.down<=0){o.c.rotation.x=0;p.y=0;o.flee=3}}
+else if(o.flee>0){o.flee-=dt;const x=p.x-P.x,z=p.z-P.z,d=Math.hypot(x,z)||1;p.x+=x/d*3.5*dt;p.z+=z/d*3.5*dt;o.c.rotation.y=Math.atan2(x,z)}}}
 function view(){const inside=mode==='in'&&cv2===2;hero.visible=cabin.visible=!inside&&!broke;roof.visible=!inside;
 if(inside){const e=local(.4,1.38,-.2);C.position.copy(e);C.lookAt(e.x-Math.sin(yaw),e.y-.08-(pitch-.3),e.z-Math.cos(yaw));return}
 const t=mode==='foot'?P:car.position,d=mode==='foot'?dist:cv2?11:7,y=mode==='foot'?P.y+1.6:1.4,k=Math.cos(pitch)*d;
@@ -265,7 +277,7 @@ P.set(6,0,-2.5);
 // меню и языки
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('xz')||'{}'))}catch(e){}
 const I={ru:0,en:1,az:2};
-const BT={j:['Прыжок','Jump','Tullan'],r:['Бег','Run','Qaç'],e:['Сесть / выйти','Enter / exit','Min / düş'],gas:['Газ','Gas','Qaz'],brk:['Тормоз','Brake','Əyləc'],hb:['Ручник','Handbrake','Əl əyləci'],hn:['Сигнал','Horn','Siqnal'],m:['Меню','Menu','Menyu'],bv:['Вид','View','Görünüş'],bl:['Фары','Lights','Faralar'],bq:['Радио','Radio','Radio'],bm:['Задание','Mission','Tapşırıq']};
+const BT={ht:['Удар','Punch','Zərbə'],j:['Прыжок','Jump','Tullan'],r:['Бег','Run','Qaç'],e:['Сесть / выйти','Enter / exit','Min / düş'],gas:['Газ','Gas','Qaz'],brk:['Тормоз','Brake','Əyləc'],hb:['Ручник','Handbrake','Əl əyləci'],hn:['Сигнал','Horn','Siqnal'],m:['Меню','Menu','Menyu'],bv:['Вид','View','Görünüş'],bl:['Фары','Lights','Faralar'],bq:['Радио','Radio','Radio'],bm:['Задание','Mission','Tapşırıq']};
 const UI={play:['Играть','Play','Oyna'],set:['Настройки','Settings','Parametrlər'],back:['Назад','Back','Geri'],snd:['Звук','Sound','Səs'],vib:['Вибрация','Vibration','Vibrasiya'],hq:['Высокое качество','High quality','Yüksək keyfiyyət'],on:['вкл.','on','açıq'],off:['выкл.','off','bağlı'],pause:['Пауза','Paused','Fasilə'],go:['Продолжить','Resume','Davam et'],home:['Главное меню','Main menu','Əsas menyu'],
 help:['WASD: идти и ехать. Shift: бег. E: сесть/выйти. Пробел: прыжок/ручник.<br>C: камера. H: сигнал. L: фары. Q: радио. R: ремонт. M: задание.','WASD: walk and drive. Shift: run. E: enter/exit. Space: jump/handbrake.<br>C: camera. H: horn. L: lights. Q: radio. R: repair. M: mission.','WASD: gəzmək və sürmək. Shift: qaçmaq. E: minmək/düşmək. Boşluq: tullanmaq/əl əyləci.<br>C: kamera. H: siqnal. L: faralar. Q: radio. R: təmir. M: tapşırıq.']};
 const D=[['Машина взорвалась! Восстановление через 8 секунд','The car exploded! Restoring in 8 seconds','Maşın partladı! 8 saniyəyə bərpa olunacaq'],[MS[0][0],'Taxi: pick up the passenger and drive them','Taksi: sərnişini götürüb aparın'],[MS[1][0],'Delivery: parcel from Fountain Square','Çatdırılma: Fəvvarələr meydanından bağlama'],[MS[2][0],'Race along the avenue by the boulevard','Bulvar yanındakı prospektdə yarış'],[MS[3][0],'Parking: stop facing the sea','Parklanma: ön hissə dənizə tərəf dayanın'],[MS[4][0],'Chase: stay close to the van','Təqib: furqonun yaxınlığında qalın'],
